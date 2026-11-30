@@ -1252,16 +1252,19 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
             function close(restoreFocus = true) {
                 if (!isOpen()) return;
                 dialog.classList.remove('is-open');
-                hideTimer = setTimeout(() => dialog.classList.add('hidden'), 180);
-                document.body.style.overflow = '';
-                document.body.style.paddingRight = '';
                 openBtn.setAttribute('aria-expanded', 'false');
-                // Start fresh next time: clear the query and its results
-                input.value = '';
-                results = [];
-                list.textContent = '';
                 input.removeAttribute('aria-activedescendant');
                 if (restoreFocus && lastFocus) lastFocus.focus();
+                // After the fade-out: hide, give the page its scrollbar back and clear the query and results for next
+                // time. Done any earlier, the panel would collapse and the page shift while it is still fading
+                hideTimer = setTimeout(() => {
+                    dialog.classList.add('hidden');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                    input.value = '';
+                    results = [];
+                    list.textContent = '';
+                }, 240);
             }
 
             openBtn.setAttribute('aria-expanded', 'false');

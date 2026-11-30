@@ -198,8 +198,26 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
         inset: 0.75rem 0 0.75rem 0.75rem;
         border-radius: 1.25rem;
     }
+    /* Same fading veil as the top layout, moved to the top edge of the content column: content softly fades out
+       as it scrolls up under the window edge (fixed, so it spans the column although the header is the sidebar) */
     .layout-side .site-header::after {
-        display: none;
+        position: fixed;
+        inset: 0 0 auto var(--side-w);
+        height: 3rem;
+        opacity: 1;
+    }
+    /* Matching veil along the sidebar's right edge: content fades out as it nears the panel */
+    .layout-side .site-header nav::before {
+        content: "";
+        position: fixed;
+        inset: 0 auto 0 var(--side-w);
+        width: 1.5rem;
+        z-index: -2;
+        pointer-events: none;
+        background-color: rgb(var(--page-rgb));
+        -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.75) 40%, rgb(0 0 0 / 0.35) 72%, transparent 100%);
+        mask-image: linear-gradient(to right, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.75) 40%, rgb(0 0 0 / 0.35) 72%, transparent 100%);
+        transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .layout-side .site-header nav {
         height: 100%;
@@ -603,20 +621,19 @@ html {
     }
 }
 
-/* Search launcher: backdrop fades, panel rises and scales in; closing reverses a little quicker (the script waits
-   180ms before hiding the dialog) */
+/* Search launcher: backdrop fades, panel rises and scales in; closing eases back out (the script waits 240ms before
+   hiding the dialog, so keep these under that) */
 #search-dialog > [data-search-close] {
     opacity: 0;
-    transition: opacity 0.16s ease;
+    transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 #search-dialog > .relative {
     opacity: 0;
     transform: translateY(-0.5rem) scale(0.97);
-    transition: opacity 0.14s ease-in, transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+    transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 #search-dialog.is-open > [data-search-close] {
     opacity: 1;
-    transition-duration: 0.22s;
 }
 #search-dialog.is-open > .relative {
     opacity: 1;
