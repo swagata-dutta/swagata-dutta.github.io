@@ -7,8 +7,23 @@
     --page-gutter: clamp(1.25rem, 5vw + 0.25rem, 3rem);
 }
 
+/* Type: Apple devices use their native face (San Francisco, Helvetica Neue on older systems), which only
+   they resolve, so they never download Inter; everyone else gets the Inter variable font in its Display cut */
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
+    font-feature-settings: 'cv05', 'calt';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: 0.006em;
+}
+/* Display cut (opsz 32) is spaced tighter than text Inter, hence the touch of air above. Skipped on WebKit
+   (Safari, every iOS browser) so San Francisco keeps its own automatic optical sizing */
+@supports not (font: -apple-system-body) {
+    body { font-variation-settings: 'opsz' 32; }
+}
+h1, h2, h3, h4, .site-header nav > a:first-child {
+    letter-spacing: -0.022em;
 }
 /* Fade-in animation for sections */
 .section-fade-in {
@@ -68,6 +83,276 @@ body {
 }
 .math-label {
     margin-bottom: 0.25rem;
+}
+
+/* Site header: full-width frosted bar at the top; once the page scrolls, its background (a pseudo-element,
+   so the header's height and the page layout never change) shrinks into a floating rounded glass bar */
+.site-header {
+    /* Bar edges sit half a gutter outside the content, and follow the container's 96rem cap */
+    --bar-x: max(calc(var(--page-gutter) * 0.5), calc(50% - 48rem + var(--page-gutter) * 0.5));
+    --bar-y: 0.5rem;
+    --page-rgb: 248 250 252; /* body background: slate-50 */
+}
+.dark .site-header {
+    --page-rgb: 15 23 42; /* slate-900 */
+}
+/* Every side has an explicit colour, so no side animates from the default (light text) colour */
+.site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid transparent;
+    border-bottom-color: rgb(226 232 240 / 0.6);
+    background: rgb(255 255 255 / 0.85);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+    /* Colour changes use the body's theme timing (duration-300 + Tailwind's default ease) so the theme switch moves as one */
+    --theme-ease: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: inset 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+                background-color var(--theme-ease), box-shadow var(--theme-ease), border-color var(--theme-ease);
+}
+.dark .site-header::before {
+    border-bottom-color: rgb(30 41 59 / 0.6);
+    background: rgb(15 23 42 / 0.85);
+}
+/* Soft veil behind the floating bar: page content fades out gradually as it scrolls up under the header.
+   A solid colour shaped by a gradient mask, because a colour cross-fades on a theme switch but a gradient would snap */
+.site-header::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2rem;
+    z-index: -2;
+    pointer-events: none;
+    background-color: rgb(var(--page-rgb));
+    --veil: linear-gradient(to bottom, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.75) 40%, rgb(0 0 0 / 0.35) 72%, transparent 100%);
+    -webkit-mask-image: var(--veil);
+    mask-image: var(--veil);
+    opacity: 0;
+    transition: opacity 0.45s ease, background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.site-header.is-scrolled::after {
+    opacity: 1;
+}
+.site-header.is-scrolled::before {
+    inset: var(--bar-y) var(--bar-x);
+    border-color: rgb(255 255 255 / 0.55);
+    border-radius: 1rem;
+    background: rgb(255 255 255 / 0.62);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    /* Top inner highlight reads as a glass edge; two soft shadows lift it off the page */
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -6px rgb(15 23 42 / 0.12);
+}
+.dark .site-header.is-scrolled::before {
+    border-color: rgb(148 163 184 / 0.16);
+    background: rgb(15 23 42 / 0.6);
+    /* Same three layers as light mode, so the shadow cross-fades layer by layer on a theme switch */
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 28px -6px rgb(0 0 0 / 0.5);
+}
+/* While floating, the mobile menu drops as a matching rounded card under the bar */
+.site-header.is-scrolled .mobile-menu {
+    top: calc(100% - var(--bar-y) + 0.375rem);
+    left: var(--bar-x);
+    right: var(--bar-x);
+    border-width: 1px;
+    border-radius: 1rem;
+    padding-inline: calc(var(--page-gutter) * 0.5);
+}
+.site-header.is-scrolled .mobile-menu.is-open {
+    clip-path: inset(0 -2rem -2rem -2rem);
+}
+
+/* Sidebar layout (html.layout-side: the default, unless the layout toggle saved the top bar). Applies only from
+   1280px wide, where it leaves the content enough room; narrower screens keep the top bar and hide the toggle.
+   The header becomes a floating glass sidebar: name and role (layout toggle in the corner), search and theme
+   toggle, contents with a reading-progress spine, and profile buttons at the foot; there is no top bar */
+.side-only {
+    display: none;
+}
+#layout-toggle .icon-to-top,
+.layout-side #layout-toggle .icon-to-side {
+    display: none;
+}
+.layout-side #layout-toggle .icon-to-top {
+    display: block;
+}
+@media (min-width: 1280px) {
+    .layout-side {
+        --side-w: 17.5rem;
+    }
+    .layout-side body {
+        padding-left: var(--side-w);
+    }
+    .layout-side main section[id] {
+        scroll-margin-top: 1.5rem;
+    }
+    .layout-side .site-header {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--side-w);
+    }
+    /* Sidebar panel: same glass as the floating bar (the script keeps .is-scrolled on), held off the window edges */
+    .layout-side .site-header.is-scrolled::before {
+        inset: 0.75rem 0 0.75rem 0.75rem;
+        border-radius: 1.25rem;
+    }
+    .layout-side .site-header::after {
+        display: none;
+    }
+    .layout-side .site-header nav {
+        height: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 2rem 1.25rem 1.75rem 2rem;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 2rem;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+    .layout-side .side-only {
+        display: block;
+    }
+
+    /* Identity */
+    .layout-side .nav-brand {
+        display: flex;
+        flex-direction: column;
+        white-space: normal;
+        line-height: 1.2;
+    }
+    .layout-side .nav-role {
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.5;
+        letter-spacing: 0;
+        color: rgb(100 116 139);
+    }
+    .dark.layout-side .nav-role {
+        color: rgb(148 163 184);
+    }
+
+    /* Contents: the spine on the left fills with reading progress */
+    .layout-side .nav-links {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.125rem;
+        padding-left: 0.875rem;
+    }
+    .layout-side .nav-links::before,
+    .layout-side .nav-links::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.5rem;
+        bottom: 0.5rem;
+        width: 2px;
+        border-radius: 1px;
+        background: rgb(148 163 184 / 0.25);
+    }
+    .layout-side .nav-links::after {
+        background: rgb(20 184 166);
+        transform-origin: top;
+        transform: scaleY(var(--read, 0));
+        transition: transform 0.15s linear;
+    }
+    .layout-side .nav-links a {
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .layout-side .nav-links a:hover {
+        background: rgb(148 163 184 / 0.14);
+    }
+    .layout-side .nav-links a[aria-current="location"] {
+        font-weight: 600;
+        background: rgb(20 184 166 / 0.1);
+    }
+
+    /* Profiles: a row of icon buttons at the foot of the sidebar */
+    .layout-side .nav-profiles {
+        margin-top: auto;
+        padding: 1rem 0 0 0.875rem;
+        border-top: 1px solid rgb(148 163 184 / 0.2);
+    }
+    .layout-side .nav-profiles ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .layout-side .nav-profiles a {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 1px solid rgb(148 163 184 / 0.35);
+        border-radius: 0.625rem;
+        color: rgb(100 116 139);
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .dark.layout-side .nav-profiles a {
+        color: rgb(148 163 184);
+    }
+    .layout-side .nav-profiles a:hover {
+        color: rgb(13 148 136);
+        border-color: rgb(20 184 166 / 0.5);
+        background: rgb(20 184 166 / 0.08);
+    }
+    .dark.layout-side .nav-profiles a:hover {
+        color: rgb(45 212 191);
+    }
+
+    /* Under the name: a wide search field with its shortcut, and the theme toggle beside it. The layout toggle
+       sits in the sidebar's top-right corner */
+    .layout-side .nav-brand {
+        order: -2;
+        padding-right: 2.5rem; /* clear of the corner layout toggle */
+    }
+    .layout-side .nav-controls {
+        order: -1;
+        gap: 0.5rem;
+        margin-top: -0.75rem;
+    }
+    .layout-side #search-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.625rem;
+        border: 1px solid rgb(148 163 184 / 0.35);
+        font-size: 0.8125rem;
+    }
+    .layout-side #search-btn > svg {
+        width: 1rem;
+        height: 1rem;
+    }
+    .layout-side .nav-search-label {
+        display: inline;
+    }
+    .layout-side .nav-search-kbd {
+        display: inline;
+        margin-left: auto;
+        padding: 0.0625rem 0.375rem;
+        border: 1px solid rgb(148 163 184 / 0.35);
+        border-radius: 0.375rem;
+        font-family: inherit;
+        font-size: 0.6875rem;
+        font-weight: 500;
+        color: rgb(148 163 184);
+    }
+    .layout-side #theme-toggle {
+        border: 1px solid rgb(148 163 184 / 0.35);
+    }
+    .layout-side #layout-toggle {
+        position: absolute;
+        top: 1.75rem;
+        right: 1rem;
+    }
 }
 
 /* Mobile menu: slides down and fades in below the header, links follow one after another */
@@ -248,4 +533,93 @@ main section[id] {
    the height term keeps short ultrawide screens from scaling too far. The container cap is 96rem. */
 html {
     font-size: clamp(100%, min(0.78125vw, 1.3889vh), 150%);
+}
+
+/* Frosted glass panel (Research Interests box): the drifting formulas behind it blur through a translucent tint,
+   with a hairline border and a light top edge. Static blur only, so it costs nothing while scrolling */
+.glass-panel {
+    background: rgb(241 245 249 / 0.55);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.1);
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.dark .glass-panel {
+    background: rgb(30 41 59 / 0.4);
+    border-color: rgb(148 163 184 / 0.14);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -12px rgb(0 0 0 / 0.4);
+}
+
+/* Layout switch animation (html.layout-switching is set only while the top bar and sidebar swap). The header gets a
+   view-transition name just for the swap, since a named element blocks its glass blur from seeing the page; the
+   name differs per layout, so the bar and the sidebar animate as two separate pieces instead of one stretched morph */
+.layout-switching .site-header {
+    view-transition-name: nav-top;
+}
+@media (min-width: 1280px) {
+    .layout-switching.layout-side .site-header {
+        view-transition-name: nav-side;
+    }
+}
+::view-transition-group(root) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(nav-top) {
+    animation: nav-out-up 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(nav-top) {
+    animation: nav-in-down 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+::view-transition-old(nav-side) {
+    animation: nav-out-left 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(nav-side) {
+    animation: nav-in-right 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+@keyframes nav-out-up {
+    to { opacity: 0; transform: translateY(-40%) scale(0.98); filter: blur(4px); }
+}
+@keyframes nav-in-down {
+    from { opacity: 0; transform: translateY(-40%) scale(0.98); filter: blur(4px); }
+}
+@keyframes nav-out-left {
+    to { opacity: 0; transform: translateX(-30%) scale(0.98); filter: blur(4px); }
+}
+@keyframes nav-in-right {
+    from { opacity: 0; transform: translateX(-30%) scale(0.98); filter: blur(4px); }
+}
+/* Browsers without View Transitions: the new header plays the same entrance */
+@supports not (view-transition-name: none) {
+    .layout-switching .site-header {
+        animation: nav-in-down 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @media (min-width: 1280px) {
+        .layout-switching.layout-side .site-header {
+            animation-name: nav-in-right;
+        }
+    }
+}
+
+/* Search launcher: backdrop fades, panel rises and scales in; closing reverses a little quicker (the script waits
+   180ms before hiding the dialog) */
+#search-dialog > [data-search-close] {
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+#search-dialog > .relative {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.97);
+    transition: opacity 0.14s ease-in, transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+}
+#search-dialog.is-open > [data-search-close] {
+    opacity: 1;
+    transition-duration: 0.22s;
+}
+#search-dialog.is-open > .relative {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s ease-out, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }

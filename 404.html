@@ -19,11 +19,11 @@
     <!-- Absolute paths: this page is served for any missing URL, including nested ones -->
     <link rel="stylesheet" href="/assets/css/style.css">
 
-    <!-- Google Fonts: Inter (loaded without blocking render) -->
+    <!-- Google Fonts: Inter variable with optical sizes, so headings get the Inter Display cut (loaded without blocking render) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap"></noscript>
 
     <!-- KaTeX stylesheet for the background formulas, as on the home page: the formula layer stays hidden until it applies -->
     <link rel="preload" as="style" href="/assets/vendor/katex/katex.min.css" onload="this.onload=null;this.rel='stylesheet';document.documentElement.classList.add('katex-ready')">
@@ -210,10 +210,12 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
     </main>
 
     <footer class="relative z-10 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        &copy; 2026 Swagata Dutta. All Rights Reserved.
+        &copy; <span data-year>2026</span> Swagata Dutta. All Rights Reserved.
     </footer>
 
     <script>
+        // Copyright year follows the current date (the static year stays as the no-JS fallback)
+        document.querySelectorAll("[data-year]").forEach(el => { el.textContent = new Date().getFullYear(); });
         // The label (also the button's tooltip) names the theme a click switches to
         const themeToggleBtn = document.getElementById('theme-toggle');
         const setThemeLabel = (dark) => themeToggleBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');

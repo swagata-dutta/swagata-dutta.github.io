@@ -11,6 +11,10 @@ module.exports = {
             screens: { '2xl': '96rem' }
         },
         extend: {
+            // Same stack as body in tailwind.src.css, so `font-sans` elements keep Inter
+            fontFamily: {
+                sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'system-ui', 'sans-serif']
+            },
             colors: {
                 brand: {
                     50: '#f0fdfa',
