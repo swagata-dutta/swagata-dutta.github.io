@@ -63,24 +63,40 @@
         mouse.y = null;
     });
 
-    function render() {
+    let darkMix = document.documentElement.classList.contains('dark') ? 1 : 0;
+    let lastFrameTime = 0;
+
+    function lerp(a, b, t) {
+        return a + (b - a) * t;
+    }
+
+    function render(now) {
         ctx.clearRect(0, 0, width, height);
 
-        const isDark = document.documentElement.classList.contains('dark');
-        
-        // Color configuration: Teal theme-adaptive
-        const edgeRgb = isDark ? '45, 212, 191' : '15, 118, 110';
-        const nodeFill = isDark ? 'rgba(45, 212, 191, 0.65)' : 'rgba(13, 148, 136, 0.45)';
-        const nodeHalo = isDark ? 'rgba(45, 212, 191, 0.18)' : 'rgba(13, 148, 136, 0.12)';
-        const mouseEdgeRgb = isDark ? '56, 189, 248' : '14, 165, 233';
+        const targetDark = document.documentElement.classList.contains('dark') ? 1 : 0;
+        const dt = lastFrameTime ? Math.min(50, now - lastFrameTime) : 16;
+        lastFrameTime = now;
+        if (darkMix !== targetDark) {
+            const step = dt / 300;
+            darkMix = targetDark > darkMix ? Math.min(1, darkMix + step) : Math.max(0, darkMix - step);
+        }
+
+        // Color configuration: smoothly interpolates with eased 300ms curve matching CSS theme transitions
+        const t = darkMix * darkMix * (3 - 2 * darkMix);
+        const edgeStroke = t === 0 ? 'rgb(15, 118, 110)' : t === 1 ? 'rgb(45, 212, 191)' :
+            `rgb(${Math.round(lerp(15, 45, t))}, ${Math.round(lerp(118, 212, t))}, ${Math.round(lerp(110, 191, t))})`;
+        const nodeFill = t === 0 ? 'rgba(13, 148, 136, 0.45)' : t === 1 ? 'rgba(45, 212, 191, 0.65)' :
+            `rgba(${Math.round(lerp(13, 45, t))}, ${Math.round(lerp(148, 212, t))}, ${Math.round(lerp(136, 191, t))}, ${lerp(0.45, 0.65, t).toFixed(3)})`;
+        const nodeHalo = t === 0 ? 'rgba(13, 148, 136, 0.12)' : t === 1 ? 'rgba(45, 212, 191, 0.18)' :
+            `rgba(${Math.round(lerp(13, 45, t))}, ${Math.round(lerp(148, 212, t))}, ${Math.round(lerp(136, 191, t))}, ${lerp(0.12, 0.18, t).toFixed(3)})`;
+        const mouseEdgeStroke = t === 0 ? 'rgb(14, 165, 233)' : t === 1 ? 'rgb(56, 189, 248)' :
+            `rgb(${Math.round(lerp(14, 56, t))}, ${Math.round(lerp(165, 189, t))}, ${Math.round(lerp(233, 248, t))})`;
 
         const maxDist = (width < 640 ? 100 : 135) * scale;
         const maxDistSq = maxDist * maxDist;
         const mouseMaxDistSq = mouse.maxDist * mouse.maxDist;
-        const edgeStroke = `rgb(${edgeRgb})`;
-        const mouseEdgeStroke = `rgb(${mouseEdgeRgb})`;
-        const edgeAlpha = isDark ? 0.22 : 0.15;
-        const mouseEdgeAlpha = isDark ? 0.35 : 0.25;
+        const edgeAlpha = lerp(0.15, 0.22, t);
+        const mouseEdgeAlpha = lerp(0.25, 0.35, t);
         const hasMouse = mouse.x !== null && mouse.y !== null;
 
         // 1. Update node positions & draw inter-node edges

@@ -25,11 +25,14 @@ body {
 h1, h2, h3, h4, .site-header nav > a:first-child {
     letter-spacing: -0.022em;
 }
-/* Fade-in animation for sections */
+/* Fade-in animation for sections (includes 0.3s color/border sync for section dividers on theme toggle) */
 .section-fade-in {
     opacity: 0;
     transform: translateY(20px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out,
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .section-fade-in.visible {
     opacity: 1;
@@ -48,7 +51,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
     /* Shown only once the KaTeX stylesheet has applied (see index.html <head>) */
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.6s ease, color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .katex-ready .math-bg {
     visibility: visible;
@@ -249,6 +252,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
         line-height: 1.5;
         letter-spacing: 0;
         color: rgb(100 116 139);
+        transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .dark.layout-side .nav-role {
         color: rgb(148 163 184);
@@ -282,7 +286,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
     .layout-side .nav-links a {
         padding: 0.5rem 0.75rem;
         border-radius: 0.625rem;
-        transition: background-color 0.2s ease, color 0.2s ease;
+        transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .layout-side .nav-links a:hover {
         background: rgb(148 163 184 / 0.14);
@@ -297,6 +301,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
         margin-top: auto;
         padding: 1rem 0 0 0.875rem;
         border-top: 1px solid rgb(148 163 184 / 0.2);
+        transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .layout-side .nav-profiles ul {
         display: flex;
@@ -311,7 +316,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
         border: 1px solid rgb(148 163 184 / 0.35);
         border-radius: 0.625rem;
         color: rgb(100 116 139);
-        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .dark.layout-side .nav-profiles a {
         color: rgb(148 163 184);
@@ -380,7 +385,8 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
     transform: translateY(-0.5rem);
     clip-path: inset(0 0 100% 0);
     transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-                clip-path 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.3s;
+                clip-path 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.3s,
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .mobile-menu.is-open {
     visibility: visible;
@@ -392,7 +398,7 @@ h1, h2, h3, h4, .site-header nav > a:first-child {
 .mobile-menu a {
     opacity: 0;
     transform: translateY(-0.375rem);
-    transition: opacity 0.2s ease, transform 0.25s ease, color 0.15s ease;
+    transition: opacity 0.2s ease, transform 0.25s ease, color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .mobile-menu.is-open a {
     opacity: 1;
@@ -623,14 +629,23 @@ html {
 
 /* Search launcher: backdrop fades, panel rises and scales in; closing eases back out (the script waits 240ms before
    hiding the dialog, so keep these under that) */
+#search-dialog {
+    contain: layout style paint;
+}
 #search-dialog > [data-search-close] {
     opacity: 0;
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#search-dialog:not(.hidden) > [data-search-close] {
+    will-change: opacity;
 }
 #search-dialog > .relative {
     opacity: 0;
     transform: translateY(-0.5rem) scale(0.97);
     transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#search-dialog:not(.hidden) > .relative {
+    will-change: opacity, transform;
 }
 #search-dialog.is-open > [data-search-close] {
     opacity: 1;
@@ -638,5 +653,61 @@ html {
 #search-dialog.is-open > .relative {
     opacity: 1;
     transform: none;
-    transition: opacity 0.2s ease-out, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: opacity 0.2s ease-out, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    #search-dialog > [data-search-close],
+    #search-dialog > .relative,
+    #search-dialog.is-open > .relative {
+        transition-duration: 0.01s;
+        transform: none;
+    }
+}
+
+/* Synchronized light-dark theme transitions: permanently armed so section separators, cards, badges, text, and
+   nav controls all shift in exact unison with body & glass panels (0.3s cubic-bezier(0.4, 0, 0.2, 1)) */
+main :where(h1, h2, h3, h4, p, span, strong, em, a, time, div, li, ul, ol, svg),
+footer :where(h3, h4, p, span, strong, a, div, ul, li),
+#search-dialog :where(div, input, kbd, button, li, p, span, svg) {
+    transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#research .transition-transform,
+footer .transition-transform {
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#academic .transition-shadow {
+    transition: box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#news .transition {
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+svg.transition-opacity {
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.transition-colors {
+    transition-duration: 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+    main :where(h1, h2, h3, h4, p, span, strong, em, a, time, div, li, ul, ol, svg),
+    footer :where(h3, h4, p, span, strong, a, div, ul, li),
+    #search-dialog :where(div, input, kbd, button, li, p, span, svg),
+    .section-fade-in,
+    .glass-panel,
+    .math-bg,
+    .transition-colors,
+    svg.transition-opacity {
+        transition-duration: 0.01s;
+    }
 }
