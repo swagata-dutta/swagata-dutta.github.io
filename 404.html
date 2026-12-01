@@ -7,12 +7,16 @@
     <meta name="description" content="The page you are looking for could not be found on Swagata Dutta's academic website.">
     <meta name="robots" content="noindex">
 
-    <!-- Theme Switcher Logic to prevent Flash of Unstyled Content (FOUC) -->
+    <!-- Theme Switcher Logic to prevent Flash of Unstyled Content (FOUC): dark by default for new visitors -->
     <script>
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        try {
+            if (localStorage.getItem('theme') !== 'light') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        } catch (e) {
             document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
         }
     </script>
 
@@ -222,7 +226,7 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
         setThemeLabel(document.documentElement.classList.contains('dark'));
         themeToggleBtn.addEventListener('click', function() {
             const dark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', dark ? 'dark' : 'light');
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode: choice lasts this visit */ }
             setThemeLabel(dark);
         });
     </script>

@@ -36,16 +36,20 @@
     <meta name="twitter:image" content="https://swagata-dutta.github.io/assets/images/og-preview.jpg">
     <meta name="twitter:image:alt" content="Swagata Dutta, PhD Scholar in the Department of Mathematics, IIT Kharagpur">
 
-    <!-- Theme Switcher Logic to prevent Flash of Unstyled Content (FOUC) -->
+    <!-- Theme Switcher Logic to prevent Flash of Unstyled Content (FOUC): dark by default for new visitors -->
     <script>
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        try {
+            if (localStorage.getItem('theme') !== 'light') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        } catch (e) {
             document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
         }
-        // Navigation layout: sidebar by default, unless the visitor chose the top bar with the layout toggle.
+        // Navigation layout: top header by default on first visit, or the last chosen layout saved per browser.
         // The sidebar only applies where it fits (1280px and wider, see CSS); narrower screens keep the top bar
-        try { if (localStorage.layout !== 'top') document.documentElement.classList.add('layout-side'); } catch (e) { document.documentElement.classList.add('layout-side'); }
+        try { if (localStorage.getItem('layout') === 'side') document.documentElement.classList.add('layout-side'); } catch (e) { /* private mode: keep top bar by default */ }
     </script>
 
     <!-- Precompiled Tailwind CSS (rebuild: see README) -->
@@ -710,7 +714,7 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
             background: #0d9488;
             color: #ffffff;
             cursor: pointer;
-            box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.1), 0 1px 2px -1px rgb(15 23 42 / 0.1);
+            box-shadow: 0 2px 6px rgb(15 23 42 / 0.16), 0 1px 2px rgb(15 23 42 / 0.10);
             /* hidden by default */
             visibility: hidden;
             opacity: 0;
@@ -731,7 +735,7 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
             background: #14b8a6;
             color: #0f172a;
             border-color: rgb(255 255 255 / 0.12);
-            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.28), 0 1px 2px -1px rgb(0 0 0 / 0.2);
+            box-shadow: 0 3px 8px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.32);
         }
         #back-to-top.visible {
             visibility: visible;
@@ -750,14 +754,14 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
             background: #0f766e;
             color: #ffffff;
             border-color: rgb(15 23 42 / 0.12);
-            box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.12), 0 2px 4px -2px rgb(15 23 42 / 0.1);
+            box-shadow: 0 4px 10px rgb(15 23 42 / 0.20), 0 2px 4px rgb(15 23 42 / 0.12);
             transform: translateY(-2px);
         }
         .dark #back-to-top.visible:hover {
             background: #2dd4bf;
             color: #0f172a;
             border-color: rgb(255 255 255 / 0.18);
-            box-shadow: 0 4px 8px -1px rgb(0 0 0 / 0.35), 0 2px 4px -2px rgb(0 0 0 / 0.25);
+            box-shadow: 0 6px 14px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.35);
         }
         #back-to-top.visible:hover svg {
             transform: translateY(-1.5px);
@@ -816,12 +820,8 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
         setIconVisibility();
 
         themeToggleBtn.addEventListener('click', function() {
-            document.documentElement.classList.toggle('dark');
-            if (document.documentElement.classList.contains('dark')) {
-                localStorage.setItem('theme', 'dark');
-            } else {
-                localStorage.setItem('theme', 'light');
-            }
+            const dark = document.documentElement.classList.toggle('dark');
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode: choice lasts this visit */ }
             setIconVisibility();
         });
 
@@ -844,16 +844,20 @@ M347 1759 V0 H263 V1759 v1200 v1759 h84z"/></svg></span></span></span><span clas
             link.addEventListener('click', () => setMobileMenu(false));
         });
 
-        // ...and on Escape or a tap outside the header
+        // ...and on Escape, touching/clicking outside the header, or scrolling the page
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && mobileMenuIsOpen()) {
                 setMobileMenu(false);
                 mobileMenuBtn.focus();
             }
         });
-        document.addEventListener('click', (e) => {
-            if (mobileMenuIsOpen() && !mobileMenuBtn.closest('header').contains(e.target)) setMobileMenu(false);
-        });
+        const mobileHeader = mobileMenuBtn.closest('header');
+        ['pointerdown', 'touchstart', 'click'].forEach(type => document.addEventListener(type, (e) => {
+            if (mobileMenuIsOpen() && !mobileHeader.contains(e.target)) setMobileMenu(false);
+        }, { passive: true }));
+        window.addEventListener('scroll', () => {
+            if (mobileMenuIsOpen()) setMobileMenu(false);
+        }, { passive: true });
 
         // --- BACK-TO-TOP BUTTON ---
         const backToTop = document.getElementById('back-to-top');
